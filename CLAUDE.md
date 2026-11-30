@@ -23,6 +23,10 @@ TypeScript (strict) + Tailwind CSS, i18next (EN/PT).
   search, caching, auth or the deploy path; several open bugs live there. Never copy its
   security findings into this repository. The folder may be absent outside the owner's
   machine.
+- The detailed Track 24 plan lives in the same folder: `../articles/docs/TRACK-24-PLAN.md`
+  (private: production state, server access, credential inventory and the step-by-step
+  plan for each item, in execution order). Read it before working on any Track 24 item.
+  The public roadmap only states what each item delivers; keep the details in the plan.
 - This repo's scope ends at unit/integration tests and (per Track 18.2.4) published
   API/contract specs. A separate automation-framework repo owns E2E, API, contract and
   k6 load test execution — don't build E2E or load specs inside this repo. That repo runs
