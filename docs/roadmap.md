@@ -4,7 +4,7 @@
 **Global Progress**: [███████████████░░░░░] 74% — 20 of 27 tracks closed. Phases 1 through 4 are complete. Track 24 is open with urgent priority and pauses Phase 5 until it closes. Phase 5 has Track 18.1 closed and Tracks 20 to 23 open. Phase 6 (external quality) starts once Track 23 lands; Track 19 runs alongside, non-blocking.
 
 > [!CAUTION]
-> **Track 24 is urgent and comes before every other open track.** See the Track 24 section below Phase 4.
+> **Track 24 is urgent and comes before every other open track.** See the Track 24 section below Phase 4. Next item: 24.8 (off-server database backups).
 
 > **2026-11-19 — Roadmap rewritten.** A full technical audit (`docs/TECHNICAL_AUDIT_REPORT.md`) found that Track 17 shipped with an unresolved regression (newsletter emails render blank) and that the platform currently has no rate limiting or login lockout. Phase 4 was marked reopened rather than completed until those gaps closed. See the audit report for full findings, file:line citations, and severity ratings — this roadmap only tracks the remediation work itself.
 >
@@ -21,6 +21,8 @@
 > **2026-11-28 — Roadmap 2.0.** Phases now group tracks by domain instead of by the order the work happened. Track IDs stay fixed and nobody reuses them: new tracks take the next free number, and a track that changes phase keeps its ID. Track 18.0 moved to Phase 4 on that rule, so the plan, spec, audit and commits that cite it still resolve. Phase 5 now holds what must land before the external suite starts: the CI gate (Track 20), SemVer releases (Track 21), new categories (Track 22) and the reading layout (Track 23). Track 23 ships last so the external suite starts against a frozen DOM. Track 18.2 moved to a new Phase 6 and runs entirely in the separate automation repository, against ephemeral CI environments only.
 >
 > **2026-11-28 — Track 24 added with urgent priority.** It hardens production integrity and operator access, and Phase 5 waits until it closes. Following the rule set when Track 18.0 closed, its context is tracked privately rather than in this repository.
+>
+> **2026-11-30 — Track 24 under way.** 24.1 is live: the integrity monitor runs every 15 minutes and after each deployment. The deploy key and every production secret were rotated, and a leftover seed administrator account was removed from production. Three items joined the track: edge-to-origin encryption (24.7), off-server database backups (24.8) and the password recovery path (24.9), which answers 500 in production. The track now lists its open items in execution order.
 >
 > The `conductor/` agent-outsourcing workflow and `docs/tracks/` per-track spec folder have been retired as of this rewrite (see "Retired Tooling" at the bottom). Going forward, a separate automation-framework repository will own E2E, API, and contract test specs against this repo's surface — this roadmap stays scoped to what ships inside *this* repo.
 
@@ -175,14 +177,29 @@ Spec: `docs/specs/track-18.0-security-hardening.md` · Plan: `docs/plans/track-1
 
 > [!CAUTION]
 > **URGENT. This track comes before every other open track.**
-> Start it as soon as the maintainer's local development environment is set up again, and do not resume Phase 5 until 24.1 through 24.6 are closed. The context behind this track is tracked privately: security findings are not enumerated in this repository.
+> Do not resume Phase 5 until 24.1 through 24.9 are closed. The context behind this track is tracked privately: security findings are not enumerated in this repository.
 
-- [x] **24.1 - Production integrity monitor**: a scheduled workflow (every 15 minutes, and after every deploy) downloads `https://hcioffi.dev/` through the public edge and fails when the HTML carries anything the Vite build does not emit: an inline `<script>`, a script or stylesheet outside `/assets/`, or more than one entry script. The same job requests a path that does not exist and expects the SPA fallback (`text/html`); any other answer means a layer between the reader and the origin serves routes of its own. A failed run reaches the owner through the default Actions failure email.
+**Execution order.** Work the open items in this order: data durability first, then server access, transport, account recovery, browser-side defense, and the documentation and account items last.
+
+1. 24.8 - Off-server database backups (**next**)
+2. 24.4 - Server access
+3. 24.7 - Edge-to-origin encryption
+4. 24.9 - Password recovery path
+5. 24.2 - Content-Security-Policy
+6. 24.3, 24.5 and 24.6
+
+- [x] **24.1 - Production integrity monitor**: a scheduled workflow (every 15 minutes, and after every deploy) downloads `https://hcioffi.dev/` through the public edge and fails when the HTML carries anything the Vite build does not emit: an inline `<script>`, a script or stylesheet outside `/assets/`, or more than one entry script. The same job requests a path that does not exist and expects the SPA fallback (`text/html`); any other answer means a layer between the reader and the origin serves routes of its own. A failed run reaches the owner through the default Actions failure email. **Closed 2026-11-30** (#28); the first run from `dev` passed.
 - [ ] **24.2 - Content-Security-Policy**: nginx sends a `Content-Security-Policy` with `script-src 'self'` and no `'unsafe-inline'`, so an inline script injected into a served page does not run. Confirm first that the build emits no inline script, and list what `style-src`, `img-src` and `connect-src` must allow. A layer that can rewrite response headers defeats CSP; 24.1 covers that case.
 - [ ] **24.3 - Edge configuration baseline**: record in `docs/` the edge configuration production expects (no Workers or Worker routes, the rules in use, the DNS records), and enable account notifications for Worker deployments and configuration changes. Review the account audit log once a month and note the date here.
-- [ ] **24.4 - Server access**: SSH stops answering the whole internet; only a bastion or an address allowlist reaches it. GitHub-hosted runners use changing addresses, so the deploy path needs a design that survives the restriction: a pull-based deploy started on the server, an authenticated tunnel for SSH, or an allowlist built from the GitHub meta API. Decide and record the choice here. The deploy key exists only in the repository secret and the server's `authorized_keys`; personal keys are separate and passphrase-protected.
+- [ ] **24.4 - Server access**: SSH stops answering the whole internet; only a bastion or an address allowlist reaches it. GitHub-hosted runners use changing addresses, so the deploy path needs a design that survives the restriction: a pull-based deploy started on the server, an authenticated tunnel for SSH, or an allowlist built from the GitHub meta API. Decide and record the choice here. The deploy key exists only in the repository secret and the server's `authorized_keys`; personal keys are separate and passphrase-protected. `sshd` sets `PermitRootLogin no`.
+  - Done 2026-11-30: the deploy key was replaced and now exists only in the repository secret and the server's `authorized_keys`; the personal key is separate and passphrase-protected; password and keyboard-interactive authentication are off. Open: the SSH restriction and `PermitRootLogin no`.
 - [ ] **24.5 - Secret inventory and rotation runbook**: a private document lists every secret (Actions secrets, server `.env` values, third-party API keys, registry and edge tokens), where each one lives and how to rotate it. It includes the PostgreSQL caveat: the image reads `POSTGRES_PASSWORD` only on first initialization, so a rotation runs `ALTER USER` before the `.env` changes. Rehearse the runbook end to end once and record the date here.
+  - 2026-11-30: a full rotation ran end to end (deploy key, database password, signing key, mail provider key), with `ALTER USER` ahead of the `.env` change. Open: the written runbook.
 - [ ] **24.6 - Account protection**: a phishing-resistant second factor (authenticator app or security key) on the mail, edge, source hosting, registry and cloud accounts, and registry tokens scoped to the repositories they push. The repository cannot verify this item; record the completion date here.
+  - 2026-11-30: done for the mail, edge, source hosting, registry and mail provider accounts. Open: the cloud account.
+- [ ] **24.7 - Edge-to-origin encryption**: nginx serves HTTPS with a Cloudflare Origin CA certificate, the edge SSL/TLS mode is `Full (strict)`, and the origin accepts web traffic only from Cloudflare's published address ranges, so nobody reaches it around the edge. The certificate and key live on the server outside the repository, and 24.5 lists them.
+- [ ] **24.8 - Off-server database backups**: a scheduled job dumps PostgreSQL in custom format, archives the uploads volume, encrypts both and stores them outside the server with a retention window. Once a month, a restore into a scratch container proves the dump restores; record the date here. A failed backup reaches the owner the same way a failed 24.1 run does.
+- [ ] **24.9 - Password recovery path**: `POST /api/auth/forgot-password` answers 500 in production. The handler requests the template `ResetPassword`, while the image ships it as `Email/ResetPassword`. Fix the key, add a test that resolves every template name the handlers request against the shipped template folder, and give the web client the forgot-password and reset-password pages it lacks today.
 
 ---
 
