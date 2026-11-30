@@ -1,0 +1,36 @@
+name: "Production Integrity Monitor"
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_run:
+    workflows: ["Production Deployment"]
+    types: [completed]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/production-integrity.yml'
+      - '.github/scripts/production-integrity.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-integrity
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # A failed deployment leaves nothing new to verify; the schedule still covers production.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout monitor script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      # A failure reaches the owner through the default Actions failure email.
+      - name: Verify the document served through the edge
+        run: node .github/scripts/production-integrity.mjs https://hcioffi.dev/
