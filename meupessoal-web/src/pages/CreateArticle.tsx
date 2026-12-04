@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { createArticle } from '../services/articleService';
@@ -8,6 +8,7 @@ import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { ArticleCategory, ArticleCategoryOptions } from '../models/ArticleCategory';
 import notificationService from '../services/notificationService';
 import { getCategoryKey } from '../util/categoryMapping';
+import { useUploadedImageCleanup } from '../hooks/useUploadedImageCleanup';
 
 /**
  * Page component for creating a new article with side-by-side localized inputs (EN/PT).
@@ -37,24 +38,8 @@ export const CreateArticle = () => {
     const [isUploadingEn, setIsUploadingEn] = useState(false);
     const [isUploadingPt, setIsUploadingPt] = useState(false);
 
-    // Track uploaded images to cleanup if the user cancels
-    const [uploadedImages, setUploadedImages] = useState<string[]>([]);
-    const isPublished = useRef(false);
-
-    /**
-     * Cleanup effect to delete uploaded images if the article is NOT published.
-     */
-    useEffect(() => {
-        return () => {
-            if (!isPublished.current && uploadedImages.length > 0) {
-                uploadedImages.forEach(url => {
-                    imageService.deleteImage(url).catch(err => 
-                        console.error(`Failed to cleanup image ${url}:`, err)
-                    );
-                });
-            }
-        };
-    }, [uploadedImages]);
+    // Deletes the images uploaded in this session if the editor closes before publishing.
+    const { trackUpload, markSaved } = useUploadedImageCleanup();
 
     /**
      * Updates the form data state when an input value changes.
@@ -89,7 +74,7 @@ export const CreateArticle = () => {
 
         try {
             const url = await uploadPromise;
-            setUploadedImages(prev => [...prev, url]);
+            trackUpload(url);
 
             const encodedUrl = encodeURI(url);
             const markdownImage = `\n![${file.name}](${encodedUrl})\n`;
@@ -152,7 +137,7 @@ export const CreateArticle = () => {
 
             await createPromise;
 
-            isPublished.current = true;
+            markSaved();
             navigate('/admin/dashboard');
         } catch (err: unknown) {
             console.error('Failed to create article:', err);
