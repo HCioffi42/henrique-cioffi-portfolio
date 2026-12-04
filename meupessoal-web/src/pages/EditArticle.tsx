@@ -9,6 +9,7 @@ import { ArticleCategory, ArticleCategoryOptions } from '../models/ArticleCatego
 import notificationService from '../services/notificationService';
 import { updateArticle } from '../services/articleService';
 import { getCategoryKey } from '../util/categoryMapping';
+import { useUploadedImageCleanup } from '../hooks/useUploadedImageCleanup';
 
 /**
  * Page component for editing an existing article with side-by-side localized inputs (EN/PT).
@@ -41,24 +42,8 @@ export const EditArticle = () => {
     const [isUploadingEn, setIsUploadingEn] = useState(false);
     const [isUploadingPt, setIsUploadingPt] = useState(false);
 
-    // Track NEWLY uploaded images to cleanup if the user cancels
-    const [newlyUploadedImages, setNewlyUploadedImages] = useState<string[]>([]);
-    const isSaved = useRef(false);
-
-    /**
-     * Cleanup effect to delete NEWLY uploaded images if the changes are NOT saved.
-     */
-    useEffect(() => {
-        return () => {
-            if (!isSaved.current && newlyUploadedImages.length > 0) {
-                newlyUploadedImages.forEach(url => {
-                    imageService.deleteImage(url).catch(err => 
-                        console.error(`Failed to cleanup image ${url}:`, err)
-                    );
-                });
-            }
-        };
-    }, [newlyUploadedImages]);
+    // Deletes the images uploaded in this session if the editor closes before saving.
+    const { trackUpload, markSaved } = useUploadedImageCleanup();
 
     /**
      * Loads the existing article data to populate the form fields.
@@ -126,7 +111,7 @@ export const EditArticle = () => {
 
         try {
             const url = await uploadPromise;
-            setNewlyUploadedImages(prev => [...prev, url]);
+            trackUpload(url);
             
             const encodedUrl = encodeURI(url);
             const markdownImage = `\n![${file.name}](${encodedUrl})\n`;
@@ -192,7 +177,7 @@ export const EditArticle = () => {
 
             await updatePromise;
 
-            isSaved.current = true;
+            markSaved();
             navigate('/admin/dashboard');
         } catch (err) {
             console.error('Failed to update article:', err);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { DeleteModal } from '../components/DeleteModal';
 import { MarkdownRenderer } from '../components/MarkdownRenderer';
@@ -91,7 +91,17 @@ export const ArticleDetails = () => {
     const { t } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
+    const location = useLocation();
     const { article, related, loading, error } = useArticle(id);
+
+    // React Router gives the first page loaded in a tab the key 'default'. In that case the
+    // article was opened from an outside link and history.back would leave the site, so the
+    // button goes to the home list instead. Otherwise it returns to the list page the
+    // visitor came from, keeping its filters and pagination.
+    const handleBackToList = () => {
+        if (location.key === 'default') navigate('/');
+        else navigate(-1);
+    };
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     const handleDelete = async () => {
@@ -127,7 +137,7 @@ export const ArticleDetails = () => {
             />
 
             <button
-                onClick={() => navigate(-1)}
+                onClick={handleBackToList}
                 className="mb-8 text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium
                             flex items-center gap-2 transition-colors focus:outline-none cursor-pointer">
                 &larr; {t('article.backToList')}

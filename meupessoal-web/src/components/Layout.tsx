@@ -139,6 +139,14 @@ export const Layout = ({ children }: LayoutProps) => {
 
             <main className="flex-grow pb-16">
                 {children}
+
+                {/* HC: Below the lg breakpoint the floating box would cover the content, so the
+                    newsletter renders inline at the end of the page instead. */}
+                {showNewsletter && (
+                    <section className="lg:hidden px-4 mt-12">
+                        <NewsletterBox />
+                    </section>
+                )}
             </main>
 
             {showNewsletter && (
