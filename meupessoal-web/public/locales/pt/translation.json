@@ -128,7 +128,10 @@
     "life": "Vida",
     "news": "Notícias",
     "opinion": "Opinião",
-    "projects": "Projetos"
+    "projects": "Projetos",
+    "culture": "Cultura",
+    "philosophy": "Filosofia",
+    "psychology": "Psicologia"
   },
   "newsletter": {
     "title": "Assine a Newsletter",

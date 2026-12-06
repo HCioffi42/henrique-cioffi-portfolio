@@ -8,7 +8,10 @@ export const ArticleCategory = {
     Life: 3,
     News: 4,
     Opinion: 5,
-    Projects: 6
+    Projects: 6,
+    Culture: 7,
+    Philosophy: 8,
+    Psychology: 9
 } as const;
 
 export type ArticleCategory = (typeof ArticleCategory)[keyof typeof ArticleCategory];
@@ -22,7 +25,10 @@ export const ArticleCategoryLabels: Record<ArticleCategory, string> = {
     [ArticleCategory.Life]: 'Life',
     [ArticleCategory.News]: 'News',
     [ArticleCategory.Opinion]: 'Opinion',
-    [ArticleCategory.Projects]: 'Projects'
+    [ArticleCategory.Projects]: 'Projects',
+    [ArticleCategory.Culture]: 'Culture',
+    [ArticleCategory.Philosophy]: 'Philosophy',
+    [ArticleCategory.Psychology]: 'Psychology'
 };
 
 /**

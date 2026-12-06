@@ -30,7 +30,10 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
             3: t('categories.life'),
             4: t('categories.news'),
             5: t('categories.opinion'),
-            6: t('categories.projects')
+            6: t('categories.projects'),
+            7: t('categories.culture'),
+            8: t('categories.philosophy'),
+            9: t('categories.psychology')
         };
         return categories[cat] || t('categories.technology');
     };
