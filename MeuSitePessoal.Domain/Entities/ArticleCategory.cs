@@ -10,5 +10,8 @@ public enum ArticleCategory
     Life = 3,
     News = 4,
     Opinion = 5,
-    Projects = 6
+    Projects = 6,
+    Culture = 7,
+    Philosophy = 8,
+    Psychology = 9
 }

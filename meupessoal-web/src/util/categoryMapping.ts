@@ -5,6 +5,9 @@ export const ArticleCategory = {
   News: 4,
   Opinion: 5,
   Projects: 6,
+  Culture: 7,
+  Philosophy: 8,
+  Psychology: 9,
 } as const;
 
 export type ArticleCategory = typeof ArticleCategory[keyof typeof ArticleCategory];
@@ -17,6 +20,9 @@ export const getCategoryKey = (value: number): string => {
     4: 'news',
     5: 'opinion',
     6: 'projects',
+    7: 'culture',
+    8: 'philosophy',
+    9: 'psychology',
   };
   return mapping[value] || 'technology';
 };
